@@ -1,0 +1,45 @@
+name: portal-lab
+
+networks:
+  tn:
+
+volumes:
+  tndata:
+
+services:
+  # The vulnerable portal. The only service students reach directly.
+  web:
+    build: ./web
+    environment:
+      - LAB_MODE=${LAB_MODE:-challenge}
+      - INTERNAL_URL=http://internal
+      - DEPLOY_TOKEN=deploy_7b3f9c2e5a
+      - ADMIN_USER=admin
+      - ADMIN_PASS=Tr0ub4dour-Nebula-41
+      - DB_PATH=/data/app.db
+    volumes:
+      - tndata:/data
+    networks: [tn]
+    ports:
+      - "8080:80"
+    restart: unless-stopped
+
+  # Internal "cloud metadata / deploy" service. No ports -> only reachable from
+  # the web container, i.e. via SSRF. Hands out the deploy token.
+  internal:
+    build: ./internal
+    networks: [tn]
+    restart: unless-stopped
+
+  # A headless "staff member" that logs in as admin and opens the ticket queue
+  # every 20s, so stored XSS actually fires in an admin browser.
+  bot:
+    build: ./bot
+    environment:
+      - BASE_URL=http://web
+      - ADMIN_USER=admin
+      - ADMIN_PASS=Tr0ub4dour-Nebula-41
+      - INTERVAL_MS=20000
+    depends_on: [web]
+    networks: [tn]
+    restart: unless-stopped

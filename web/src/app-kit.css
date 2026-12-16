@@ -1,0 +1,309 @@
+/* =====================================================================
+   APP KIT: a minimal web-app shell. Dark by default, light with one attribute. No JS, no framework.
+   Files: app-kit.css + the fonts/ folder next to it (two woff2 files + their OFL licences).
+   Without fonts/ the kit still works and falls back to the system UI font.
+   Link it in every page:   <link rel="stylesheet" href="app-kit.css">
+   ---------------------------------------------------------------------
+   THEME    dark is the default; <html data-theme="light"> flips every colour. All colours are tokens in :root.
+   PAGE
+     <body>
+       <nav class="topbar">                                    sticky bar; its content lines up with the column
+         <a class="brand" href="/">acme <span>tools</span></a>    the <span> is optional and drawn dim
+         <ul>
+           <li><a href="/" aria-current="page">Overview</a></li>    aria-current="page" marks where you are
+           <li><a href="/items">Items</a></li>
+         </ul>
+         <span class="pill">online</span>                       green dot; add .warn (amber), .err (red) or .off (grey)
+       </nav>
+       <main>                                                   the column: 760px (--col), text left aligned
+         <header><h1>Page title</h1><p>One line under it</p></header>
+         ...blocks...                                           direct children of <main> get even spacing,
+       </main>                                                  headings and <section>s get more room above
+       <footer class="foot"><span>left</span><span>right</span></footer>     optional
+     </body>
+   FORM CARD
+     <form class="card">
+       <header><h2>Panel title</h2><p>Optional line under it</p></header>
+       <div class="field">
+         <label for="a">Label</label>
+         <input id="a" name="a">
+         <p class="msg">Optional helper text</p>                .msg.err = error text, .msg.ok = success text
+       </div>
+       <div class="field"><label for="b">Label</label><textarea id="b" name="b"></textarea></div>
+       <footer><span>Optional note</span><button>Save changes</button></footer>
+     </form>
+     Header and footer are optional; with no footer, put the <button> straight in the card.
+     Footer text goes in one <span> or <p> (the footer is a flex row).
+     Error state: aria-invalid="true" on the input, plus a <p class="msg err"> under it.
+   AUTH FORM
+     <form class="card auth"> ...same parts... </form>          narrow and centred; its button spans the card.
+     Give its inputs autocomplete="username" and autocomplete="current-password" (or "new-password" on a register form).
+     When it is the only thing in <main>, it also sits in the middle of the page.
+   LIST ROWS
+     <ul class="rows" data-empty="No items yet.">               data-empty shows when the list has no <li> at all
+       <li>                                                     (not even whitespace between the tags)
+         <p class="meta">user_one, <time>2 min ago</time></p>
+         <h3><a href="/items/1">Row title</a></h3>              the link is optional
+         <p>One body line.</p>
+       </li>
+     </ul>
+   OUTPUT PANEL
+     <figure class="output">
+       <figcaption>output <span>right-hand detail</span></figcaption>    the <span> is optional
+       <pre data-empty="Nothing returned yet.">returned text</pre>
+     </figure>
+     A bare <pre> is the same well without the caption. Long lines wrap; class="nowrap" on the <pre> scrolls instead.
+     Every other line sits on a faint band so long output stays easy to follow.
+   CALLOUT    <p class="callout"><strong>Note</strong> One line of text.</p>    add .warn (amber), .ok (green) or .err (red)
+   BUTTONS    <button>Primary</button>   <button class="secondary">Secondary</button>   <a class="btn" href="#">Link as button</a>
+              <button disabled> and <a class="btn" aria-disabled="true"> look disabled. <input type="submit"> works too.
+   ALSO       <form class="inline">: an input and a button on one row    <div class="actions">: a row of buttons
+              <label class="check"><input type="checkbox"> Keep me signed in</label>    <code>inline code</code>
+              <p class="eyebrow">Group</p> right before a heading: a small section label (optional)
+   SECOND THEME   app-kit-bare.css takes the same markup: swap the <link> to switch the whole look.
+   ===================================================================== */
+
+@font-face{font-family:"Atkinson Hyperlegible Next";src:url("fonts/atkinson-next.woff2") format("woff2");font-weight:200 800;font-style:normal;font-display:swap}
+@font-face{font-family:"Atkinson Hyperlegible Mono";src:url("fonts/atkinson-mono.woff2") format("woff2");font-weight:200 800;font-style:normal;font-display:swap}
+
+/* ---------- tokens ---------- */
+:root{
+  color-scheme:dark;
+  --bg:#1b1c1f;          /* page: graphite */
+  --panel:#222327;       /* form cards */
+  --strip:#1e1f23;       /* card footer strip */
+  --field:#17181b;       /* inputs sit lower than the panel */
+  --well:#151618;        /* returned text sits lowest */
+  --line:#2e3035;        /* hairlines */
+  --edge:#63676e;        /* control borders: 3:1 against the field, so inputs survive a projector */
+  --edge-hi:#80848c;     /* control borders on hover */
+  --text:#e5e6e8;
+  --muted:#a3a6ac;
+  --faint:#878b92;
+  --ink:#7ea4ff;         /* the one accent: only where you can act or where you are */
+  --on-ink:#0f1218;      /* text on an ink button */
+  --ok:#67c58f;
+  --warn:#e3b25a;
+  --err:#ef7b72;
+  --ink-bg:color-mix(in srgb, var(--ink) 10%, transparent);
+  --ok-bg:color-mix(in srgb, var(--ok) 10%, transparent);
+  --warn-bg:color-mix(in srgb, var(--warn) 10%, transparent);
+  --err-bg:color-mix(in srgb, var(--err) 10%, transparent);
+  --tint:color-mix(in srgb, var(--text) 8%, transparent);    /* hover fill, inline code */
+  --band:color-mix(in srgb, var(--text) 3.5%, transparent);  /* every other line in an output well */
+  --ring:0 0 0 3px color-mix(in srgb, var(--ink) 38%, transparent);
+  --ring-err:0 0 0 3px color-mix(in srgb, var(--err) 32%, transparent);
+  --shadow:none;
+  --col:760px;
+  --gutter:1.25rem;
+  --r-panel:10px;        /* panels */
+  --r:6px;               /* controls, wells, callouts */
+  --r-code:4px;
+  --sans:"Atkinson Hyperlegible Next",system-ui,-apple-system,"Segoe UI",Roboto,Ubuntu,sans-serif;
+  --mono:"Atkinson Hyperlegible Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+}
+:root[data-theme="light"]{
+  color-scheme:light;
+  --bg:#f5f6f7;
+  --panel:#fff;
+  --strip:#f9fafb;
+  --field:#fff;
+  --well:#eff1f3;
+  --line:#e1e3e6;
+  --edge:#8d9199;
+  --edge-hi:#6f737a;
+  --text:#17181b;
+  --muted:#53575e;
+  --faint:#666a71;
+  --ink:#2453c7;
+  --on-ink:#fff;
+  --ok:#1d7a4b;
+  --warn:#8a5a00;
+  --err:#c0362c;
+  --ink-bg:#edf2fd;
+  --ok-bg:#e9f5ee;
+  --warn-bg:#fcf3df;
+  --err-bg:#fcecea;
+  --shadow:0 1px 2px rgba(20,24,32,.06);
+}
+
+/* ---------- base ---------- */
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;
+  background:var(--bg);color:var(--text);font:400 1rem/1.6 var(--sans);accent-color:var(--ink);
+  -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+::selection{background:color-mix(in srgb, var(--ink) 32%, transparent)}
+:where(h1,h2,h3,h4,p,ul,ol,dl,pre,figure,form){margin:0}
+:where(h1,h2,h3,h4){font-weight:650;line-height:1.25;letter-spacing:-.01em;text-wrap:balance}
+h1{font-size:1.75rem;letter-spacing:-.018em}
+h2{font-size:1.3125rem}
+h3{font-size:1.125rem}
+h4{font-size:1rem}
+p{text-wrap:pretty}
+img,svg,video{max-width:100%;height:auto}
+small{font-size:.875rem}
+hr{border:0;border-top:1px solid var(--line);margin-block:2rem}
+a{color:var(--ink);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.2em;
+  text-decoration-color:color-mix(in srgb, var(--ink) 45%, transparent)}
+a:hover{text-decoration-color:currentColor}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+code,kbd,samp{font-family:var(--mono);font-size:.875em}
+:not(pre) > code{padding:.12em .38em;border-radius:var(--r-code);background:var(--tint);overflow-wrap:anywhere}
+.eyebrow{font-size:.8125rem;font-weight:600;line-height:1.4;color:var(--muted)}
+
+/* ---------- page ---------- */
+main{flex:1 0 auto;width:min(100% - 2 * var(--gutter), var(--col));margin-inline:auto;padding-block:3rem 5rem}
+:where(main, main :is(section,article,div):not([class])) > :where(* + *){margin-top:1rem}
+:where(main, main :is(section,article,div):not([class])) > :where(* + :is(h2,h3,section,article,.eyebrow)){margin-top:2.75rem}
+:where(main, main :is(section,article,div):not([class])) > :where(.eyebrow + :is(h1,h2,h3)){margin-top:.375rem}
+:where(main) > :where(header:first-child + *){margin-top:2.5rem}
+:where(main) :where(ul,ol):not([class]){padding-left:1.25rem}
+:where(main) :where(ul,ol):not([class]) > li + li{margin-top:.3rem}
+main > header{display:grid;gap:.375rem}
+main > header > *{margin:0}
+main > header p:not(.eyebrow){font-size:1.0625rem;color:var(--muted)}
+main:has(> .auth:only-child){display:grid;place-items:center;padding-block:2.5rem}
+
+/* top bar: brand left, links and the pill right, all on the column's edges */
+.topbar{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:1rem;min-height:3.5rem;
+  padding-inline:max(var(--gutter), (100% - var(--col)) / 2);background:var(--bg);border-bottom:1px solid var(--line)}
+.brand{margin-right:auto;font-size:1.0625rem;font-weight:700;letter-spacing:-.01em;color:var(--text);text-decoration:none;white-space:nowrap}
+.brand span{font-weight:400;color:var(--muted)}
+.topbar ul{display:flex;align-self:stretch;gap:.25rem;margin:0;padding:0;list-style:none}
+.topbar li{display:flex}
+.topbar ul a{display:flex;align-items:center;padding-inline:.625rem;font-size:.9375rem;color:var(--muted);text-decoration:none;
+  white-space:nowrap;box-shadow:inset 0 -2px 0 transparent}
+.topbar ul a:hover{color:var(--text)}
+.topbar ul a[aria-current]{color:var(--text);box-shadow:inset 0 -2px 0 var(--ink)}
+.topbar ul a:focus-visible{outline-offset:-2px}
+
+.pill{--c:var(--ok);display:inline-flex;align-items:center;gap:.45rem;height:1.625rem;padding-inline:.6rem .7rem;
+  border:1px solid var(--line);border-radius:999px;background:var(--tint);font-size:.8125rem;font-weight:500;line-height:1;color:var(--muted);white-space:nowrap}
+.pill::before{content:"";width:.45rem;height:.45rem;border-radius:50%;background:var(--c)}
+.pill.warn{--c:var(--warn)}
+.pill.err{--c:var(--err)}
+.pill.off{--c:var(--faint)}
+
+.foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.5rem 1.5rem;padding-block:1.25rem 1.5rem;
+  padding-inline:max(var(--gutter), (100% - var(--col)) / 2);border-top:1px solid var(--line);font-size:.8125rem;color:var(--faint)}
+.foot a{color:var(--muted)}
+
+/* ---------- form card ---------- */
+.card{--pad:1.5rem;display:grid;gap:1.25rem;align-content:start;background:var(--panel);border:1px solid var(--line);
+  border-radius:var(--r-panel);box-shadow:var(--shadow)}
+.card > *{margin:0 var(--pad)}
+.card > :first-child{margin-top:var(--pad)}
+.card > :last-child{margin-bottom:var(--pad)}
+.card > :is(header,footer){margin-inline:0;padding-inline:var(--pad)}
+.card > header{display:grid;gap:.25rem;padding-block:1.125rem;border-bottom:1px solid var(--line)}
+.card > header:first-child{margin-top:0}
+.card > header > *{margin:0}
+.card > header :is(h1,h2,h3){font-size:1.125rem}
+.card > header p:not(.eyebrow){font-size:.9375rem;color:var(--muted)}
+.card > footer{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:.75rem 1rem;padding-block:.875rem;
+  border-top:1px solid var(--line);background:var(--strip);border-radius:0 0 calc(var(--r-panel) - 1px) calc(var(--r-panel) - 1px)}
+.card > footer:last-child{margin-bottom:0}
+.card > footer > :not(button,.btn,input){margin:0 auto 0 0;font-size:.875rem;color:var(--muted)}
+.card > :is(button,.btn,input[type=submit]){justify-self:start}
+
+/* auth: the same card, narrow, centred, the button spans it */
+.auth{--pad:1.75rem;width:100%;max-width:23rem;margin-inline:auto}
+.auth > header{padding-block:var(--pad) 0;border-bottom:0;text-align:center}
+.auth > header :is(h1,h2,h3){font-size:1.3125rem}
+.auth > :is(button,.btn,input[type=submit]){justify-self:stretch}
+.auth > footer{justify-content:center}
+.auth > footer > :not(button,.btn,input){margin:0}
+
+/* ---------- fields ---------- */
+:where(form){display:grid;gap:1.25rem;align-content:start}
+:where(form) > :is(button,.btn,input[type=submit]){justify-self:start}
+.field{display:grid;gap:.4rem;align-content:start;min-width:0}
+.field > *{margin:0}
+label{font-size:.875rem;font-weight:600;line-height:1.4}
+.msg{font-size:.875rem;line-height:1.45;color:var(--muted)}
+.msg.err{color:var(--err)}
+.msg.ok{color:var(--ok)}
+
+/* text-like controls: every rule here repeats the same list */
+:where(input:not([type]),input[type=text],input[type=email],input[type=password],input[type=search],input[type=url],input[type=tel],input[type=number],input[type=date],input[type=time],input[type=datetime-local],select,textarea){
+  width:100%;min-height:2.625rem;margin:0;padding:.5rem .75rem;border:1px solid var(--edge);border-radius:var(--r);
+  background:var(--field);color:var(--text);font:inherit;font-size:1rem;line-height:1.5;
+  transition:border-color .12s,box-shadow .12s}
+:where(input:not([type]),input[type=text],input[type=email],input[type=password],input[type=search],input[type=url],input[type=tel],input[type=number],input[type=date],input[type=time],input[type=datetime-local],select,textarea):hover{border-color:var(--edge-hi)}
+:where(input:not([type]),input[type=text],input[type=email],input[type=password],input[type=search],input[type=url],input[type=tel],input[type=number],input[type=date],input[type=time],input[type=datetime-local],select,textarea):focus{outline:none;border-color:var(--ink);box-shadow:var(--ring)}
+:where(input:not([type]),input[type=text],input[type=email],input[type=password],input[type=search],input[type=url],input[type=tel],input[type=number],input[type=date],input[type=time],input[type=datetime-local],select,textarea)[aria-invalid="true"]{border-color:var(--err)}
+:where(input:not([type]),input[type=text],input[type=email],input[type=password],input[type=search],input[type=url],input[type=tel],input[type=number],input[type=date],input[type=time],input[type=datetime-local],select,textarea)[aria-invalid="true"]:focus{box-shadow:var(--ring-err)}
+:where(input:not([type]),input[type=text],input[type=email],input[type=password],input[type=search],input[type=url],input[type=tel],input[type=number],input[type=date],input[type=time],input[type=datetime-local],select,textarea):disabled{border-color:var(--edge);opacity:.55;cursor:not-allowed}
+::placeholder{color:var(--faint);opacity:1}
+textarea{min-height:7.5rem;resize:vertical}
+select{appearance:none;-webkit-appearance:none;padding-right:2.25rem;
+  background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);
+  background-position:calc(100% - 1.1rem) 55%,calc(100% - .8rem) 55%;background-size:.3rem .3rem;background-repeat:no-repeat}
+input:-webkit-autofill,input:-webkit-autofill:hover{-webkit-text-fill-color:var(--text);caret-color:var(--text);box-shadow:0 0 0 40rem var(--field) inset}
+input:-webkit-autofill:focus{-webkit-text-fill-color:var(--text);box-shadow:0 0 0 40rem var(--field) inset,var(--ring)}
+input:is([type=checkbox],[type=radio]){width:1.0625rem;height:1.0625rem;margin:0;accent-color:var(--ink)}
+.check{display:inline-flex;align-items:center;gap:.55rem;font-size:.9375rem;font-weight:400;color:var(--muted);cursor:pointer}
+
+.inline{display:flex;flex-wrap:wrap;gap:.5rem;align-items:stretch}
+.inline > :not(button,.btn,input[type=submit]){flex:1 1 14rem;min-width:0}
+.actions{display:flex;flex-wrap:wrap;align-items:center;gap:.625rem}
+
+/* ---------- buttons: each variant only sets the five variables ---------- */
+button,.btn,input:is([type=submit],[type=button],[type=reset]){
+  --b:var(--ink);--bd:var(--ink);--t:var(--on-ink);
+  --bh:color-mix(in srgb, var(--ink) 86%, var(--text));--bdh:var(--bh);
+  display:inline-flex;align-items:center;justify-content:center;gap:.5rem;width:auto;min-height:2.625rem;margin:0;padding:.5rem 1.05rem;
+  border:1px solid var(--bd);border-radius:var(--r);background:var(--b);color:var(--t);
+  font:600 .9375rem/1.2 var(--sans);text-decoration:none;white-space:nowrap;cursor:pointer;
+  transition:background-color .12s,border-color .12s,color .12s}
+:is(button,.btn,input).secondary{--b:transparent;--bd:var(--edge);--t:var(--text);--bh:var(--tint);--bdh:var(--edge-hi)}
+:is(button,.btn,input:is([type=submit],[type=button],[type=reset])):hover{background:var(--bh);border-color:var(--bdh);color:var(--t)}
+:is(button,.btn,input:is([type=submit],[type=button],[type=reset])):is(:disabled,[aria-disabled="true"]){background:var(--b);border-color:var(--bd);opacity:.45;cursor:not-allowed}
+.btn[aria-disabled="true"]{pointer-events:none}
+
+/* ---------- list rows: ruled lines in the open column, no box ---------- */
+.rows{padding:0;list-style:none;border-block:1px solid var(--line)}
+.rows > li{display:grid;gap:.2rem;min-width:0;padding-block:1rem}
+.rows > li + li{border-top:1px solid var(--line)}
+.rows > li > *{margin:0}
+.rows > li > :is(h2,h3,h4){font-size:1.0625rem;line-height:1.35}
+.rows > li > :is(h2,h3,h4) a{color:var(--text);text-decoration:none}
+.rows > li > :is(h2,h3,h4) a:hover{color:var(--ink);text-decoration-line:underline;text-decoration-thickness:1px}
+.rows > li > p:not(.meta){color:var(--muted);overflow-wrap:anywhere}
+.rows[data-empty]:empty::before{content:attr(data-empty);display:block;padding-block:1.75rem;color:var(--faint);text-align:center}
+.meta{font-size:.8125rem;line-height:1.4;color:var(--faint);font-variant-numeric:tabular-nums}
+
+/* ---------- output: a sunken well; every other line sits on a faint band ---------- */
+pre{padding:0 1rem;border:solid transparent;border-width:.85rem 0;border-radius:var(--r);box-shadow:0 0 0 1px var(--line);
+  background:linear-gradient(transparent 50%, var(--band) 50%) 0 0 / 100% 3.3em repeat-y local padding-box,
+             linear-gradient(var(--well), var(--well)) border-box;
+  font:400 .875rem/1.65 var(--mono);color:var(--text);white-space:pre-wrap;overflow-wrap:anywhere;overflow:auto;max-height:30rem;tab-size:2}
+pre.nowrap{white-space:pre;overflow-wrap:normal}
+pre code{font-size:inherit}
+pre[data-empty]:empty{background:var(--well)}
+pre[data-empty]:empty::before{content:attr(data-empty);color:var(--faint);font-family:var(--sans)}
+.output{border:1px solid var(--line);border-radius:var(--r);background:var(--well);overflow:hidden}
+.output > figcaption{display:flex;align-items:baseline;gap:1rem;padding:.55rem 1rem;border-bottom:1px solid var(--line);
+  font:500 .8125rem/1.4 var(--mono);color:var(--muted)}
+.output > figcaption > span{margin-left:auto;font-weight:400;color:var(--faint)}
+.output > pre{border-radius:0;box-shadow:none}
+
+/* ---------- callout: one highlighted line ---------- */
+.callout{--c:var(--ink);--cb:var(--ink-bg);padding:.7rem 1rem .7rem 1.15rem;border-radius:var(--r);
+  background:var(--cb);box-shadow:inset 3px 0 0 var(--c);font-size:.9375rem;line-height:1.5;color:var(--text)}
+.callout > strong:first-child{margin-right:.55em;font-weight:700;color:var(--c)}
+.callout.warn{--c:var(--warn);--cb:var(--warn-bg)}
+.callout.ok{--c:var(--ok);--cb:var(--ok-bg)}
+.callout.err{--c:var(--err);--cb:var(--err-bg)}
+
+/* ---------- small screens ---------- */
+@media (max-width:640px){
+  :root{--gutter:1rem}
+  main{padding-block:2rem 3.5rem}
+  h1{font-size:1.5rem}
+  .card{--pad:1.125rem}
+  .topbar{flex-wrap:wrap;column-gap:.75rem;min-height:0;padding-top:.6rem}
+  .topbar ul{order:3;flex:1 0 100%;min-height:2.75rem;margin-inline:-.625rem;overflow-x:auto}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
